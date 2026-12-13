@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">相机传图</string>
+    <string name="status_idle">未连接</string>
+    <string name="hint_connect">点击连接相机</string>
+    <string name="viewer_desc">照片预览</string>
+</resources>

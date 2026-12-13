@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Compose 版主题：只做「窗口层」的底色与全屏，
+  真正的配色在 Kotlin 的 CamRingTheme 里（ui/theme/Theme.kt）。
+
+  字体同时在这里声明一份：Compose 的 Text 走 ui/theme/Font.kt 的 FontFamily，
+  而系统绘制的部分（Toast、系统对话框、窗口标题）只会读主题里的 android:fontFamily。
+  两处都写 `oppo_fonts`，界面上就不会出现「一半 OPPO Sans、一半系统默认」的割裂。
+
+  oppo_fonts 是 ColorOS 注册的裸字族名，非 ColorOS 设备解析不到会静默回退 sans-serif，
+  不会崩。所以这里无条件写死即可，不需要按机型做两套 style。
+-->
+<resources>
+
+    <style name="Theme.CamRing" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">oppo_fonts</item>
+    </style>
+
+</resources>

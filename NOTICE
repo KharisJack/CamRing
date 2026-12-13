@@ -1,0 +1,34 @@
+# NOTICE
+
+本仓库按 MIT 许可证发布，但**以下内容不在 MIT 覆盖范围内**，其版权归各自权利人所有。
+
+## 1. 相机厂商 / 方案商的闭源代码与库
+
+| 路径 | 内容 | 权利人 |
+|---|---|---|
+| `app/src/main/jniLibs/**/*.so` | `libadseclient` / `libadsecore` / `libadselink` / `libjl_rtpush` | 深圳市阿达视高新技术有限公司（ADSE）及其上游方案商 |
+| `sdk/**` | 上述 SDK 的反编译参考源码（`com.adse.open.*`） | 同上 |
+| `app/src/main/java/com/adse/**` | 为编译而保留的 SDK 接口定义 | 同上 |
+
+这些文件提取自相机配套 App，**仅用于互操作性研究与学习**，随本仓库一并提供不构成任何授权。
+商业使用、再分发或用于生产环境前，请自行联系权利人取得许可。
+
+## 2. 第三方开源组件
+
+本项目在构建时依赖以下开源项目，各自遵循其原始许可证，详见各项目仓库：
+
+| 组件 | 许可证 |
+|---|---|
+| Kotlin / kotlinx.coroutines | Apache-2.0 |
+| AndroidX（core、activity、lifecycle） | Apache-2.0 |
+| Jetpack Compose（含 Compose BOM、material3、material-icons） | Apache-2.0 |
+| Wear Compose（compose-foundation、compose-material3） | Apache-2.0 |
+| AndroidX Media3 / ExoPlayer | Apache-2.0 |
+| OkHttp | Apache-2.0 |
+| JUnit 4 | EPL-1.0 |
+| Robolectric | MIT |
+
+## 3. 商标
+
+「爱国者」「aigo」「OPPO」「Watch X2」等名称与标识为其各自权利人的商标。
+本项目与上述公司无任何隶属或背书关系，名称仅用于说明兼容性。

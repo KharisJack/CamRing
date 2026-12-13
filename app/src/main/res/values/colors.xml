@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_text">#FFFFFFFF</color>
+    <color name="secondary_text">#FF9E9E9E</color>
+    <color name="item_bg">#FF1C1C1E</color>
+    <color name="item_bg_pressed">#FF2C2C2E</color>
+    <color name="accent">#FF4DA3FF</color>
+    <color name="live_badge_bg">#FFFF5A3C</color>
+    <color name="live_badge_text">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,123 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace 'com.camring'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.camring"
+        // 设备是 Android 11（API 30）。minSdk 留到 26，方便在其他手表上装。
+        minSdk 26
+        // 刻意对齐设备实际 API：拉高到 34 只会引入一堆在这台表上无意义的行为变更
+        targetSdk 30
+        versionCode 32
+        versionName "5.11"
+
+        // 国内版是 32 位；arm64 一并打包以兼容其他机型，安装时系统只取匹配的那份
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            returnDefaultValues = true
+        }
+    }
+
+    packaging {
+        // libadselink.so / libjl_rtpush.so 由 jniLibs 提供，保持不压缩
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+    }
+}
+
+dependencies {
+    implementation platform("androidx.compose:compose-bom:$compose_bom")
+
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+
+    implementation 'androidx.activity:activity-compose:1.9.2'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.6'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6'
+
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // Wear Compose：UI 风格基线。
+    // 实测（WearProbeTest）证实在非 Wear OS 设备上可正常组合/测量/绘制，
+    // 不依赖任何 Wear 系统服务。material3 走独立版本线，alpha37 是最后一个
+    // 与 compose 1.7 兼容的版本；1.5.0+ 需要 compose 1.8。
+    implementation 'androidx.wear.compose:compose-foundation:1.3.1'
+    implementation 'androidx.wear.compose:compose-material3:1.0.0-alpha37'
+
+    // 视频播放：硬件解码 H.264
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+
+    // 冒烟测试：在 JVM 上真启动 Activity，抓启动期崩溃堆栈
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
+    testImplementation 'androidx.test:core:1.6.1'
+    testImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+/**
+ * Wear Compose 的 AAR metadata 声明了 `minCompileSdk=35` / `minAgpVersion=8.6`，
+ * 但那是**构建期约束**，不是运行时依赖：Wear 的组件全是纯 Compose 实现，
+ * 不会调用 API 35 才有的 Android 框架方法（实测在 API 33 的 Robolectric 上
+ * 组合/测量/绘制全部正常，见 WearProbeTest）。
+ *
+ * 这台设备的工具链是 AGP 8.5.2 + Gradle 9.3 + compileSdk 34，升 AGP 会连带
+ * 改 Gradle 主版本 —— 为了一个纯 UI 库去冒整个构建链的风险不划算。
+ *
+ * 所以只把「metadata 检查」这一个任务关掉，其余照常：
+ * 如果真的哪个组件用了 API 35 的符号，编译期 Kotlin 就会报 unresolved，
+ * 不会拖到运行时才炸。
+ */
+tasks.configureEach { task ->
+    if (task.name.contains("AarMetadata")) {
+        task.enabled = false
+    }
+}

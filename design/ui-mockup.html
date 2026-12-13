@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CamRing · 三页翻页设计稿（466×466 / Android 11 / Compose M3）</title>
+<style>
+  :root{
+    --bg:#08080A;
+    --surface:#1C1C1F;
+    --text:#EDEBF0;
+    --text-2:#9C9AA3;
+    --text-3:#6C6A73;
+    --accent:#6CA9FF;
+    --accent-dim:rgba(108,169,255,.14);
+    --ok:#7BD88F;
+    --live:#FF8A4C;
+    --line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 620px at 16% -8%, rgba(108,169,255,.10), transparent 62%),
+      radial-gradient(900px 520px at 90% 105%, rgba(255,138,76,.06), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:56px 28px 80px;
+    min-height:100vh;
+  }
+  header{max-width:1320px;margin:0 auto 54px}
+  .kicker{font-size:12px;letter-spacing:.22em;color:var(--accent);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:35px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+  h1 em{font-style:normal;color:var(--text-2);font-weight:400;font-size:25px}
+  .lede{margin-top:16px;font-size:15px;line-height:1.85;color:var(--text-2);max-width:880px}
+  .lede b{color:var(--text);font-weight:500}
+
+  .pager-map{display:flex;align-items:center;gap:16px;margin-top:38px;flex-wrap:wrap}
+  .pm{display:flex;flex-direction:column;align-items:center;gap:9px}
+  .pm .circ{
+    width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.025);
+    font-size:17px;color:var(--text-2);
+  }
+  .pm.active .circ{border-color:rgba(108,169,255,.55);background:rgba(108,169,255,.10);color:var(--accent);box-shadow:0 0 0 5px rgba(108,169,255,.06)}
+  .pm .lbl{font-size:11.5px;color:var(--text-2)}
+  .pm.active .lbl{color:var(--text)}
+  .pm .num{font-size:10px;letter-spacing:.12em;color:var(--text-3)}
+  .arrow{color:var(--text-3);font-size:15px;margin-bottom:22px}
+  .map-note{margin-top:22px;font-size:12.5px;color:var(--text-3);line-height:1.8;max-width:880px}
+  .map-note b{color:var(--text-2);font-weight:500}
+
+  .stage{
+    max-width:1320px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(3,1fr);
+    gap:66px 40px;justify-items:center;
+  }
+  @media(max-width:1180px){.stage{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:780px){.stage{grid-template-columns:1fr}body{padding:36px 18px 60px}}
+
+  figure{display:flex;flex-direction:column;align-items:center;gap:18px}
+  figcaption{text-align:center;max-width:332px}
+  .cap-no{font-size:11px;letter-spacing:.16em;color:var(--text-3);display:block;margin-bottom:6px}
+  .cap-no b{color:var(--accent);font-weight:600}
+  .cap-t{font-size:15px;font-weight:600}
+  .cap-d{font-size:12.5px;color:var(--text-3);line-height:1.7;margin-top:6px}
+
+  .watch{position:relative;width:340px;height:340px;flex:none}
+  .watch::before{
+    content:"";position:absolute;inset:-11px;border-radius:50%;
+    background:conic-gradient(from 210deg,#3a3a3f,#0e0e10 28%,#4a4a50 52%,#101012 74%,#3a3a3f);
+  }
+  .watch::after{
+    content:"";position:absolute;right:-17px;top:50%;transform:translateY(-50%);
+    width:11px;height:52px;border-radius:5px;
+    background:linear-gradient(180deg,#55555c,#2a2a2e 45%,#464650);
+  }
+  .screen{
+    position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#000;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.10), inset 0 0 46px rgba(0,0,0,.9);
+    display:flex;flex-direction:column;
+  }
+  .fade-top,.fade-bot{position:absolute;left:0;right:0;height:54px;pointer-events:none;z-index:5}
+  .fade-top{top:0;background:linear-gradient(180deg,rgba(0,0,0,.94),transparent)}
+  .fade-bot{bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.96),transparent)}
+
+  .time{text-align:center;font-size:15px;font-weight:500;color:rgba(237,235,240,.62);
+    letter-spacing:.04em;padding-top:26px;margin-bottom:10px}
+
+  .pill{
+    align-self:center;display:inline-flex;align-items:center;gap:7px;
+    padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:500;
+    background:rgba(123,216,143,.13);color:var(--ok);
+    border:1px solid rgba(123,216,143,.20);
+  }
+  .pill.off{background:rgba(255,255,255,.06);color:var(--text-2);border-color:rgba(255,255,255,.10)}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+  .pill .dot{box-shadow:0 0 0 3px rgba(123,216,143,.16)}
+
+  .ind{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;
+    align-items:center;gap:6px;z-index:7}
+  .ind i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.20)}
+  .ind i.on{width:15px;border-radius:3px;background:var(--accent)}
+
+  .list{display:flex;flex-direction:column;gap:7px;padding:0;margin-top:12px}
+  .list .item{width:90%;align-self:center}
+  .list .item.edge{transform:scale(.93);opacity:.85}
+  .list .item.edge2{transform:scale(.865);opacity:.8}
+
+  .item{
+    position:relative;display:flex;align-items:center;gap:11px;
+    background:var(--surface);border-radius:24px;min-height:58px;padding:9px 13px;
+  }
+  .item .ico{width:38px;height:38px;border-radius:50%;flex:none;
+    background:var(--accent-dim);display:grid;place-items:center}
+  .item .ico svg{width:19px;height:19px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .item .txt{min-width:0;flex:1}
+  .item .t1{font-size:17.5px;font-weight:550;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .t2{font-size:12.5px;color:var(--text-3);line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .chev{color:var(--text-3);font-size:18px;flex:none;line-height:1}
+
+  .ptitle{text-align:center;font-size:13px;font-weight:600;color:var(--text-2);letter-spacing:.06em}
+  .psub{text-align:center;font-size:11px;color:var(--text-2);margin-top:5px;letter-spacing:.02em}
+
+  .chips{display:flex;gap:7px;justify-content:center;margin:9px 0 2px}
+  .chip{font-size:12px;padding:5px 13px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--text-2);white-space:nowrap}
+  .chip.on{background:var(--accent);color:#04121f;font-weight:600}
+
+  .thumb{width:40px;height:40px;border-radius:11px;flex:none;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#2f4a63,#6d8fa8 45%,#c9a27a 78%,#5a4230)}
+  .thumb.v{background:linear-gradient(135deg,#3a2d4d,#6b4d7a 50%,#2b2038)}
+  .thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.28),transparent 55%)}
+  .thumb .mini-play{position:absolute;inset:0;margin:auto;width:0;height:0;z-index:2;
+    border-left:11px solid rgba(255,255,255,.92);border-top:7px solid transparent;border-bottom:7px solid transparent}
+  .fname{font-size:15.5px;font-weight:550;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fmeta{font-size:12px;color:var(--text-3);margin-top:2px;display:flex;align-items:center;gap:6px}
+
+  .lbadge{font-size:9.5px;font-weight:700;letter-spacing:.08em;padding:2px 6px;border-radius:5px;
+    background:rgba(255,138,76,.16);color:var(--live);border:1px solid rgba(255,138,76,.28);flex:none}
+  .lbadge.big{font-size:10.5px;padding:4px 9px;border-radius:7px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+
+  .hero{
+    width:84%;align-self:center;margin-top:6px;
+    background:linear-gradient(165deg,rgba(108,169,255,.16),rgba(108,169,255,.05) 58%,rgba(255,255,255,.03));
+    border:1px solid rgba(108,169,255,.22);
+    border-radius:30px;padding:16px 16px 14px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+  }
+  .hero .bigico{width:46px;height:46px;border-radius:50%;background:rgba(108,169,255,.16);
+    display:grid;place-items:center;margin-bottom:5px}
+  .hero .bigico svg{width:23px;height:23px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linejoin:round}
+  .hero .h1{font-size:21px;font-weight:600;letter-spacing:-.01em}
+  .hero .h2{font-size:12.5px;color:var(--text-2);margin-top:2px}
+  .hero .h3{font-size:11px;color:var(--accent);margin-top:7px;letter-spacing:.03em}
+  .today{text-align:center;font-size:11.5px;color:var(--text-2);margin-top:10px}
+
+  /* P1 的两张卡：上面是指示器，下面是入口 */
+  .mid{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .dock{display:flex;flex-direction:column;gap:9px}
+  .card{display:flex;align-items:center;gap:11px;min-height:76px;padding:0 14px;
+    border-radius:26px;width:88%;align-self:center;position:relative}
+  .card.ok{background:linear-gradient(90deg,rgba(123,216,143,.13),rgba(123,216,143,.04))}
+  .card.acc{background:linear-gradient(90deg,rgba(108,169,255,.16),rgba(108,169,255,.05))}
+  .card .txt{min-width:0;flex:1}
+  .card .t1{font-size:16.5px;font-weight:550;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .t2{font-size:11.5px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .t2.ok{color:rgba(123,216,143,.9)}
+  .card .cnt{font-size:12px;color:var(--text-3);flex:none}
+  .card .chev{color:var(--text-3);font-size:18px;flex:none;line-height:1}
+  .card .chev.acc{color:rgba(108,169,255,.75)}
+  .stwrap{position:relative;width:36px;height:36px;flex:none}
+  .stico{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);display:grid;place-items:center}
+  .stico svg{width:19px;height:19px;stroke:var(--ok);fill:none;stroke-width:1.7;stroke-linejoin:round}
+  .stdot{position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;
+    background:var(--ok);border:3px solid #08080a}
+  .alico{width:36px;height:36px;border-radius:50%;background:rgba(108,169,255,.16);
+    display:grid;place-items:center;flex:none}
+  .alico svg{width:19px;height:19px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linejoin:round}
+  .hint{text-align:center;font-size:10px;color:var(--text-3);margin-top:9px;letter-spacing:.02em}
+
+  /* 连接详情页 */
+  .cn{display:flex;flex-direction:column;align-items:center}
+  .cn .crico{width:62px;height:62px;border-radius:50%;background:rgba(123,216,143,.14);
+    display:grid;place-items:center;margin-top:6px}
+  .cn .crico svg{width:28px;height:28px;stroke:var(--ok);fill:none;stroke-width:1.7;stroke-linejoin:round}
+  .cn .state{font-size:15px;font-weight:550;color:var(--ok);margin-top:7px}
+  .cn .sub{font-size:11px;color:var(--text-3);margin-top:3px}
+  .cn .meta{font-size:11.5px;color:var(--text-2);margin-top:11px}
+  .cn .pri{margin-top:12px;width:74%;height:42px;border-radius:21px;background:var(--accent);
+    color:#04121f;font-size:14.5px;font-weight:600;display:grid;place-items:center}
+  .cn .sec{margin-top:7px;font-size:12.5px;color:var(--accent);padding:6px 16px}
+
+  .viewer{position:absolute;inset:0}
+  .photo{position:absolute;inset:0;
+    background:
+      radial-gradient(circle at 22% 74%, rgba(255,166,94,.55), transparent 46%),
+      radial-gradient(circle at 78% 30%, rgba(120,170,255,.35), transparent 52%),
+      linear-gradient(168deg,#1b2b45 0%,#3d5470 26%,#8a7a6a 52%,#d9a06a 72%,#2a1f18 100%);}
+  .photo::after{content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(ellipse 60% 34% at 18% 88%, rgba(20,14,10,.92), transparent 70%),
+      radial-gradient(ellipse 52% 30% at 86% 84%, rgba(24,16,10,.86), transparent 72%);}
+  .vtop{position:absolute;top:0;left:0;right:0;padding:46px 38px 0;z-index:6;
+    display:flex;align-items:center;gap:9px;justify-content:center}
+  .vname{font-size:12.5px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vbar{position:absolute;bottom:0;left:0;right:0;padding:24px 0 46px;z-index:6;
+    display:flex;justify-content:center;gap:15px;
+    background:linear-gradient(0deg,rgba(0,0,0,.86),transparent)}
+  .vbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(255,255,255,.13);backdrop-filter:blur(10px)}
+  .vbtn.pri{background:var(--accent)}
+  .vbtn svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vbtn.pri svg{stroke:#04121f}
+  .vlabel{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:10.5px;
+    color:rgba(255,255,255,.62);z-index:6;letter-spacing:.04em}
+
+  .trans{align-items:center;padding-top:4px}
+  .ring{position:relative;width:190px;height:190px;margin:0 auto}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .cnt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .pct{font-size:38px;font-weight:600;letter-spacing:-.03em;line-height:1}
+  .ring .pct span{font-size:16px;color:var(--text-2);margin-left:1px}
+  .ring .sub{font-size:11.5px;color:var(--text-3);margin-top:5px;letter-spacing:.05em}
+  .tname{font-size:14px;font-weight:600;margin-top:5px;text-align:center}
+  .tspeed{font-size:11.5px;color:var(--text-3);margin-top:3px;text-align:center}
+  .thint{margin-top:11px;font-size:11px;color:var(--text-2);display:flex;align-items:center;gap:5px;justify-content:center}
+  .thint svg{width:12px;height:12px;stroke:var(--text-2);fill:none;stroke-width:1.8}
+
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--surface);border-radius:20px;padding:10px 15px;min-height:46px;
+    width:90%;align-self:center}
+  .srow.edge{transform:scale(.94);opacity:.85}
+  .srow.edge2{transform:scale(.88);opacity:.85}
+  .srow .k{font-size:14.5px;font-weight:500}
+  .srow .v{font-size:12px;color:var(--text-3);font-family:ui-monospace,"SF Mono",Menlo,monospace}
+  .sw{width:38px;height:22px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+  .sw::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#04121f}
+  .sw.off{background:rgba(255,255,255,.14)}
+  .sw.off::after{right:auto;left:2px;background:#8b8b93}
+
+  .notes{max-width:1320px;margin:82px auto 0;border-top:1px solid var(--line);padding-top:44px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+  @media(max-width:900px){.notes{grid-template-columns:1fr}}
+  .note h3{font-size:13px;letter-spacing:.1em;color:var(--accent);margin-bottom:12px;font-weight:600}
+  .note p{font-size:13px;line-height:1.85;color:var(--text-2)}
+  .note p + p{margin-top:9px}
+  .note b{color:var(--text);font-weight:500}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--text)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">CamRing · Design Spec v2</div>
+  <h1>三页，一次滑动一页<br><em>466×466 · 32 位 Android 11 · Compose Material3</em></h1>
+  <p class="lede">
+    导航从「三个 Tab」改为「<b>三页横向翻页</b>」：首页 → 手表相册 → 设置，左右滑动切换，底部指示器常驻。
+    相机里的东西不进这三页——它是一条支线：首页点进「相机相册」→ 选图 → 传输 → 落进第二页。
+    <b>第二页只显示已经从相机导进手表的文件</b>，不掺任何相机端内容。
+  </p>
+
+  <div class="pager-map">
+    <div class="pm active">
+      <div class="circ">1</div>
+      <div class="lbl">首页</div>
+      <div class="num">HOME</div>
+    </div>
+    <div class="arrow">⇄</div>
+    <div class="pm">
+      <div class="circ">2</div>
+      <div class="lbl">手表相册</div>
+      <div class="num">ALBUM</div>
+    </div>
+    <div class="arrow">⇄</div>
+    <div class="pm">
+      <div class="circ">3</div>
+      <div class="lbl">设置</div>
+      <div class="num">SETTINGS</div>
+    </div>
+  </div>
+  <p class="map-note">
+    翻页用手势，页内滚动用表冠——两种操作天然分离，不会打架。二级页（相机相册 / 传输 / 看图）从任一页 push 出去，右滑返回，出来时停在原页。
+  </p>
+</header>
+
+<main class="stage">
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="fade-top"></div>
+      <div class="time">10:24</div>
+
+      <div class="mid">
+      <div class="dock">
+        <!-- ① 指示器：一眼看通没通，点开是详情 -->
+        <div class="card ok">
+          <div class="stwrap">
+            <div class="stico">
+              <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8.5 6l1.2-2.2h4.6L15.5 6"/></svg>
+            </div>
+            <i class="stdot"></i>
+          </div>
+          <div class="txt">
+            <div class="t1">相机</div>
+            <div class="t2 ok">已连接 · CAM_5G</div>
+          </div>
+          <div class="cnt">1,284</div>
+          <div class="chev">›</div>
+        </div>
+
+        <!-- ② 入口：点一下自动滑到第二页 -->
+        <div class="card acc">
+          <div class="alico">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M3.5 17l5-4.4 3.6 3L16 13l4.5 4"/></svg>
+          </div>
+          <div class="txt">
+            <div class="t1">手表相册</div>
+            <div class="t2">36 项 · 128 MB</div>
+          </div>
+          <div class="chev acc">›</div>
+        </div>
+      </div>
+
+      <div class="hint">点卡片进入 · 左右滑动切换</div>
+      </div>
+
+      <div class="ind"><i class="on"></i><i></i><i></i></div>
+      <div class="fade-bot"></div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>P1</b> —— 首页 HOME</span>
+      <div class="cap-t">两个入口，两种角色</div>
+      <div class="cap-d">上面的「相机」是<b>指示器不是按钮</b>：现实用法是先在系统设置里连好相机 Wi-Fi 再进 App，所以这里只用颜色、状态点和一行字回答「通没通」，点开才进详情。下面的「手表相册」点一下直接左滑到第二页。</div>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="fade-top"></div>
+      <div class="time" style="padding-top:12px;margin-bottom:4px">10:25</div>
+      <div class="cn">
+        <div class="crico">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8.5 6l1.2-2.2h4.6L15.5 6"/></svg>
+        </div>
+        <div class="state">已连接</div>
+        <div class="sub">CAM_5G · 192.168.1.1</div>
+        <div class="meta">相机端 1,284 项 · 32.4 GB</div>
+        <div class="pri">浏览相机相册</div>
+        <div class="sec">重新检测</div>
+      </div>
+      <div class="ind"><i class="on"></i><i></i><i></i></div>
+      <div class="fade-bot"></div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>P1·L0</b> —— 连接详情</span>
+      <div class="cap-t">点「相机」卡进入</div>
+      <div class="cap-d">网络名、地址、相机端数量，以及「浏览相机相册」这个真正的动作入口。首页回答「通没通」，这页回答「连的是谁、能拿多少」。断开态下主按钮变灰，下面补一句「先在系统设置里连上相机 Wi-Fi」。</div>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="fade-top"></div>
+      <div class="time" style="padding-top:16px;margin-bottom:6px">10:31</div>
+      <div class="ptitle">手表相册</div>
+      <div class="psub">仅显示已从相机导入 · 36 项</div>
+
+      <div class="list" style="margin-top:10px">
+        <div class="item edge">
+          <div class="thumb"></div>
+          <div class="txt">
+            <div class="fname">IMG_2841</div>
+            <div class="fmeta"><span class="lbadge">LIVE</span><span>4.5 MB · 今天</span></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="thumb" style="background:linear-gradient(135deg,#2a3b52,#5c7f9e 55%,#d3ad88)"></div>
+          <div class="txt">
+            <div class="fname">IMG_2837</div>
+            <div class="fmeta"><span>3.9 MB · 昨天</span></div>
+          </div>
+        </div>
+        <div class="item edge2">
+          <div class="thumb v"><div class="mini-play"></div></div>
+          <div class="txt">
+            <div class="fname">VID_2836</div>
+            <div class="fmeta"><span>0:08 · 12.1 MB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ind"><i></i><i class="on"></i><i></i></div>
+      <div class="fade-bot"></div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>P2</b> —— 手表相册 ALBUM</span>
+      <div class="cap-t">纯本地，不掺相机端内容</div>
+      <div class="cap-d">这页只读本地目录，离线也完整可用。空态是引导「回首页导入」，而不是一个空白列表。</div>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="fade-top"></div>
+      <div class="time" style="padding-top:16px;margin-bottom:6px">10:33</div>
+      <div class="ptitle" style="margin-bottom:10px">设置</div>
+
+      <div class="list" style="margin-top:0;gap:7px">
+        <div class="srow edge">
+          <span class="k">相机地址</span><span class="v">192.168.1.1</span>
+        </div>
+        <div class="srow">
+          <span class="k">自动合成实况</span><span class="sw"></span>
+        </div>
+        <div class="srow">
+          <span class="k">保留原始视频</span><span class="sw off"></span>
+        </div>
+        <div class="srow edge2">
+          <span class="k">存储与缓存</span><span class="v">2.1 G ›</span>
+        </div>
+      </div>
+
+      <div class="ind"><i></i><i></i><i class="on"></i></div>
+      <div class="fade-bot"></div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>P3</b> —— 设置 SETTINGS</span>
+      <div class="cap-t">四项，一屏到底</div>
+      <div class="cap-d">「存储与缓存」点进去是详情页（用量条 + 逐项清理）。其余三项就地生效，不跳转。</div>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="fade-top"></div>
+      <div class="time" style="padding-top:15px;margin-bottom:6px">10:25</div>
+      <div class="ptitle">相机相册</div>
+
+      <div class="chips">
+        <div class="chip on">全部</div>
+        <div class="chip">照片</div>
+        <div class="chip">视频</div>
+      </div>
+
+      <div class="list" style="margin-top:6px">
+        <div class="item edge">
+          <div class="thumb"></div>
+          <div class="txt">
+            <div class="fname">IMG_2841</div>
+            <div class="fmeta"><span class="lbadge">LIVE</span><span>4.3 MB</span></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="thumb v"><div class="mini-play"></div></div>
+          <div class="txt">
+            <div class="fname">VID_2840</div>
+            <div class="fmeta"><span>0:12 · 18.6 MB</span></div>
+          </div>
+        </div>
+        <div class="item edge2">
+          <div class="thumb" style="background:linear-gradient(135deg,#25404a,#4f7d86 50%,#a9c0a0)"></div>
+          <div class="txt">
+            <div class="fname">IMG_2839</div>
+            <div class="fmeta"><span>3.8 MB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fade-bot"></div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>L1</b> —— 相机相册 CAMERA ALBUM</span>
+      <div class="cap-t">从 P1 主卡进入的支线</div>
+      <div class="cap-d">单击即下载，长按进多选。右滑返回首页，回来时 P1 不动。</div>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="fade-top"></div>
+      <div class="time" style="padding-top:16px;margin-bottom:2px">10:26</div>
+      <div class="trans">
+        <div class="ring">
+          <svg width="190" height="190" viewBox="0 0 190 190">
+            <circle cx="95" cy="95" r="79" stroke="rgba(255,255,255,.08)" stroke-width="13" fill="none"/>
+            <circle cx="95" cy="95" r="79" stroke="#6CA9FF" stroke-width="13" fill="none"
+                    stroke-linecap="round" stroke-dasharray="496" stroke-dashoffset="159"/>
+          </svg>
+          <div class="cnt">
+            <div class="pct">68<span>%</span></div>
+            <div class="sub">3 / 12 项</div>
+          </div>
+        </div>
+        <div class="tname">IMG_2841.JPG</div>
+        <div class="tspeed">2.4 MB / s · 剩余 11 秒</div>
+        <div class="thint">
+          <svg viewBox="0 0 24 24"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M5 19h14"/></svg>
+          可退出，后台继续
+        </div>
+      </div>
+      <div class="fade-bot"></div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>L2</b> —— 传输 TRANSFER</span>
+      <div class="cap-t">全屏进度，退到后台不断</div>
+      <div class="cap-d">前台服务 + 常驻通知；完成后自动跳到 P2 并短暂高亮新导入项。</div>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="watch"><div class="screen">
+      <div class="viewer">
+        <div class="photo"></div>
+        <div class="vtop">
+          <span class="lbadge big">LIVE</span>
+          <span class="vname">IMG_2841.JPG</span>
+        </div>
+        <div class="vbar">
+          <div class="vbtn pri">
+            <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 11.5L12 16l4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+          </div>
+          <div class="vbtn">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg>
+          </div>
+          <div class="vbtn">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.5" r="1.4"/></svg>
+          </div>
+        </div>
+        <div class="vlabel">长按画面播放实况</div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="cap-no"><b>L3</b> —— 看图 VIEWER</span>
+      <div class="cap-t">从 P2 点开，可左右换图</div>
+      <div class="cap-d">两指捏合即可缩放（以两指质心为锚点，捏哪放哪），双击在 1× / 2.5× 间切换，放大后可单指拖动；<b>左右滑动直接换下一张</b>，不用退回列表。点一下画面收起按钮，把整个圆屏让给照片。</div>
+    </figcaption>
+  </figure>
+
+</main>
+
+<section class="notes">
+  <div class="note">
+    <h3>为什么是翻页而不是 Tab</h3>
+    <p>圆屏没有"底边"，底部导航会落在弧线上被裁，还会撞系统返回手势。三页横向翻页把导航放到<b>手势维度</b>，不占任何一像素布局。</p>
+    <p>而且翻页天然承载"层级"：越往右越静态——首页是动作，相册是结果，设置是配置。</p>
+  </div>
+  <div class="note">
+    <h3>手势不打架</h3>
+    <p>横向 = 翻页，纵向 = 列表滚动。<b>两个方向互不重叠</b>，所以不需要 Wear 那套 nestedScroll 冲突处理。</p>
+    <p>表冠单独映射到纵向滚动（<span class="mono">onRotaryScroll</span>），翻页只能滑动——避免误翻。</p>
+  </div>
+  <div class="note">
+    <h3>字体不打包</h3>
+    <p>ColorOS 把 OPPO Sans 注册成了系统字族，按裸名 <span class="mono">oppo_fonts</span> / <span class="mono">oppo_fonts_medium</span> 引用即可，<b>APK 里一个 ttf 都不用带</b>。</p>
+    <p>非 ColorOS 设备解析不到会静默回退 sans-serif，不崩，只是字形不同。主题里也写一份同名声明，保证系统绘制的 Toast / 对话框不出现「一半 OPPO Sans」。</p>
+  </div>
+  <div class="note">
+    <h3>技术栈修正</h3>
+    <p>既然国内版是 Android 11 而非 Wear OS，就<b>不用</b> <span class="mono">androidx.wear.compose</span>（它依赖 Wear 的 AmbientMode / 时间广播，国内版没有这套服务）。</p>
+    <p>改用标准 <span class="mono">androidx.compose.material3</span> + <span class="mono">foundation</span> 的 <span class="mono">HorizontalPager</span>，圆形适配自己写。视觉效果一样，依赖风险为零。</p>
+  </div>
+</section>
+
+</body>
+</html>
